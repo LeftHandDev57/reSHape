@@ -3,7 +3,7 @@
 # Every row that differs (G against R, G against O) or hung is run again, O and G, one row per process; R is then run again in full for that corpus.
 # A difference that is real comes back; one that was the load does not.
 R=$HOME/.cache/solidcraft-0.30.1-rig; SEED=$1; D=$R/h16/s$SEED
-export WT=/home/shuff57/Documents/GitHub/reshape-cad SOLIDCRAFT_REFEREE_PKG=$R/sc-referee-pkg SOLIDCRAFT_TOPOLOGY_PKG=$R/sc-referee-pkg-topology PROBE_BLOCKED=1 PROBE_STEPS=1
+export WT=~/Documents/GitHub/reshape-cad SOLIDCRAFT_REFEREE_PKG=$R/sc-referee-pkg SOLIDCRAFT_TOPOLOGY_PKG=$R/sc-referee-pkg-topology PROBE_BLOCKED=1 PROBE_STEPS=1
 cd $R/h16 && SHOW=0 node compare.mjs s$SEED > $D/compare-before-repair.txt 2>&1 && cp $D/diffs.json $D/diffs-before-repair.json
 for c in sd combined rgcombined fccombined holes mt; do
   n=$(node -e '

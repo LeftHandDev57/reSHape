@@ -2,7 +2,7 @@
 
 Headline of the last run: 78 parity fixtures, PASS 74, FAIL 1 (box-round-chamfer, corner-convention diagnosis, outcome stays FAIL), REFEREE-ARTIFACT 1 (blend), REFUSED 2 (closed shell). Exit code 1.
 
-Referee spike only. Command ids come from `/home/shuff57/solidcraft/crates/engine/src/cmd/` (`features.rs` = solid.*,
+Referee spike only. Command ids come from `~/solidcraft/crates/engine/src/cmd/` (`features.rs` = solid.*,
 `sketch.rs` = sketch.*). "Run" means a fixture in `scripts/brep-parity-fixtures.mjs` exercised the mapping in
 `run-phase0.mjs`; see PROGRESS.md for the numbers. "Unrun" means mapped in code but no fixture reached it.
 

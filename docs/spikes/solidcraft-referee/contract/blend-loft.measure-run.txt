@@ -69,4 +69,4 @@ twist-scan-square-50deg                        occt 7376.1185 | brep brep-rs can
 twist-scan-square-60deg                        occt 7642.7344 | brep brep-rs can only blend two matching straight outlines yet -- bl1 is shown without it. | truck 7642.7344 | anVol 6666.6667 | dT/O 2.4e-16 dT/An 1.5e-1 dO/An 1.5e-1 dB/An - | bboxT/O 1.0e-7 faces O/B/T 6 undefined 6
 twist-scan-square-70deg                        occt 7839.1803 | brep brep-rs can only blend two matching straight outlines yet -- bl1 is shown without it. | truck 7839.1803 | anVol 6245.3870 | dT/O 8.1e-15 dT/An 2.6e-1 dO/An 2.6e-1 dB/An - | bboxT/O 1.0e-7 faces O/B/T 6 undefined 6
 twist-scan-square-80deg                        occt 7959.4873 | brep brep-rs can only blend two matching straight outlines yet -- bl1 is shown without it. | truck 7948.6343 | anVol 5796.3951 | dT/O 1.4e-3 dT/An 3.7e-1 dO/An 3.7e-1 dB/An - | bboxT/O 1.0e-7 faces O/B/T 6 undefined 6
-wrote /home/shuff57/Documents/GitHub/reshape-cad/docs/spikes/solidcraft-referee/contract/blend-loft.measure-results.json
+wrote ~/Documents/GitHub/reshape-cad/docs/spikes/solidcraft-referee/contract/blend-loft.measure-results.json

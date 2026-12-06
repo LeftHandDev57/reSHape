@@ -57,7 +57,7 @@ parity/mesh reds are honest refusals). shCode gates all green (docs, codegen 148
 
 # Prompt to hand to the plan agent
 
-You are the planning agent for reshape-cad (`/home/shuff57/Documents/GitHub/reshape-cad`), a browser-first CAD app: reSHape
+You are the planning agent for reshape-cad (`~/Documents/GitHub/reshape-cad`), a browser-first CAD app: reSHape
 Script (2D sketches and 3D parts in JavaScript) over brep-rs, an independent Rust B-rep kernel compiled to WebAssembly. The host
 app shCode vendors it under `vendor/reshape-cad`.
 

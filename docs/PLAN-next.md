@@ -18,7 +18,7 @@ the wasm first (`export PATH="$HOME/.cargo/bin:$PATH"; cd packages/brep-rs && wa
 **Roles.** *Builder* = may edit source and tests, never opens third-party source. *Reader* = clean-room reader, writes only `docs/clean-room/note-*.md`.
 *Lead* = the owner of lead-owned files. *Owner* = the user. A kernel task that uses a clean-room note needs the note human-reviewed first (P-3).
 
-Note: the gate and suite numbers in section 0 are quoted from the handover; no gate was run for this document. shCode lives at `/home/shuff57/Documents/GitHub/shCode` (sibling); its "237/237 + 5 skips" and `solution-parity` figures are from `PLAN-scripting-layers.md` and were not re-run here.
+Note: the gate and suite numbers in section 0 are quoted from the handover; no gate was run for this document. shCode lives at `~/Documents/GitHub/shCode` (sibling); its "237/237 + 5 skips" and `solution-parity` figures are from `PLAN-scripting-layers.md` and were not re-run here.
 
 ## 1. What a student hits, measured today
 

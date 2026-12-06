@@ -25,4 +25,4 @@ r2-corner-over-r2c-Y           refused-by-solidcraft  box1 (box): solidcraft ref
 r2-corner-half-r2c-Z                                  Rounding box box1 (20x30x5) at radius 2.5 failed -- the radius is too big for this shape's edges.
 r2-corner-under-r2c-Z                                 dVol 5.8e-5 dBbox 2.0e-16 dCom 3.2e-10 dAn 5.8e-5 faces 26/26
 r2-corner-over-r2c-Z           refused-by-solidcraft  box1 (box): solidcraft refused it -- solid.fillet: not supported yet: the blend is taller than the walls
-wrote /home/shuff57/Documents/GitHub/reshape-cad/docs/spikes/solidcraft-referee/contract/primitives-evidence/r2/r2-corner/primitives-measure.json
+wrote ~/Documents/GitHub/reshape-cad/docs/spikes/solidcraft-referee/contract/primitives-evidence/r2/r2-corner/primitives-measure.json

@@ -56,4 +56,4 @@ Heavy runs only via `systemd-run --user --collect --wait` with MemoryMax and Mem
 ## Where things are
 - Plan: `docs/spikes/solidcraft-referee/LOOP-PLAN.md` (committed 29fb843); progress logs `phase7/PROGRESS.md`, `fuzz/PROGRESS.md`; fuzz summaries `fuzz/summary-*.json`, `fuzz/README.md` ("Update: vcli-p8final").
 - Scratchpad: /tmp/claude-1000/-home-shuff57-Documents-GitHub-reshape-cad/4f3bbcab-2729-4ac6-9404-5cdb8256b8df/scratchpad/ (worktrees wt-gen, wt-rim, wt-web, wt-80c1e67, wt-fe3717f; fz/ has the per-case jsonl).
-- Full transcript: /home/shuff57/.claude/projects/-home-shuff57-Documents-GitHub-reshape-cad/4f3bbcab-2729-4ac6-9404-5cdb8256b8df.jsonl
+- Full transcript: ~/.claude/projects/-home-shuff57-Documents-GitHub-reshape-cad/4f3bbcab-2729-4ac6-9404-5cdb8256b8df.jsonl

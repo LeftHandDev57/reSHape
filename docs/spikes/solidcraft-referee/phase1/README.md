@@ -35,8 +35,8 @@ total volume, bbox, faces, refusals as plain sentences) and, next to it, solidcr
 
 ```sh
 # 0. repo: npm run build   (host/build.sh reads packages/*/dist)
-# 1. clone solidcraft (the original at /home/shuff57/solidcraft is not modified), pin, patch, build
-git clone --no-hardlinks /home/shuff57/solidcraft sc-bridge && cd sc-bridge
+# 1. clone solidcraft (the original at ~/solidcraft is not modified), pin, patch, build
+git clone --no-hardlinks ~/solidcraft sc-bridge && cd sc-bridge
 git checkout fe3717f2e400010a4cd0e7dd4f294e7091c25625
 git apply <repo>/docs/spikes/solidcraft-referee/phase1/bridge.patch     # `git apply --check` passes on a clean clone
 (cd apps/solidcraft-web && trunk build --release --dist <bridge-dist>)  # ~3.5 min cold, ~1 min warm

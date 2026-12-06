@@ -6,6 +6,6 @@
 361 |     r.analytic ? `| ANALYTIC ${r.analytic.volume.toFixed(4)} dTruck ${E(r.analytic.dTruck)} dOcct ${E(r.analytic.dOcct)} dBrep ${E(r.analytic.dBrep)}` : '',
                                                 ^
 TypeError: null is not an object (evaluating 'r.analytic.volume.toFixed')
-      at /home/shuff57/Documents/GitHub/reshape-cad/docs/spikes/solidcraft-referee/contract/revolve-groove-rig/rg-run.mjs:361:43
+      at ~/Documents/GitHub/reshape-cad/docs/spikes/solidcraft-referee/contract/revolve-groove-rig/rg-run.mjs:361:43
 
 Bun v1.4.2 (Linux x64)

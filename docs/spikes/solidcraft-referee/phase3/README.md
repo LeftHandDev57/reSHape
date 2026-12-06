@@ -19,7 +19,7 @@ Then open **http://127.0.0.1:8795/** (the only URL it prints). Ctrl-C stops it.
 What `run.sh` does, idempotently:
 
 1. **Patched solidcraft app.** If `~/.cache/solidcraft-bridge/dist` is missing or `phase3/bridge.patch` changed, it clones
-   `/home/shuff57/solidcraft` (`--no-hardlinks`, into `~/.cache/solidcraft-bridge/src`; the original is never touched),
+   `~/solidcraft` (`--no-hardlinks`, into `~/.cache/solidcraft-bridge/src`; the original is never touched),
    checks out `fe3717f2e4`, applies `bridge.patch`, and runs `trunk build --release`. It prints how long that took
    (150 s measured warm, about 3.5 min cold). Needs `trunk`, `wasm-bindgen` and the wasm32 Rust target the first time only.
    Log: `~/.cache/solidcraft-bridge/build.log`. `--rebuild` forces it; `SOLIDCRAFT_SRC=<path>` points at another checkout.

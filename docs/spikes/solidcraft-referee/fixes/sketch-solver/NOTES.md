@@ -2,7 +2,7 @@
 
 Base fe3717f2e400010a4cd0e7dd4f294e7091c25625. Clone: scratchpad `fix-sketch`, branch `fix/sketch-solver`, one local
 commit (4061ad3). Patch: `sketch-solver.patch` (`git diff fe3717f..HEAD`: solver.rs, redundancy.rs, lib.rs,
-new coincident_tangent_tests.rs). `/home/shuff57/solidcraft` untouched.
+new coincident_tangent_tests.rs). `~/solidcraft` untouched.
 
 ## Claim supported
 A Tangent between a line and an arc/circle, or between two round curves, whose contact is tied through Coincident and

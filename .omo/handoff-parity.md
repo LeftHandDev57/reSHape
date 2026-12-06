@@ -1,15 +1,15 @@
 # Handoff: brep-rs parity work — the two silent-composition bugs
 
-**Date:** 2026-09-29 · **Repo:** `/home/shuff57/Documents/GitHub/reshape-cad` · **Kernel:** `packages/brep-rs` (Rust → wasm-bindgen)
+**Date:** 2026-09-29 · **Repo:** `~/Documents/GitHub/reshape-cad` · **Kernel:** `packages/brep-rs` (Rust → wasm-bindgen)
 **Status when written:** parity gate reads **70 passed, 2 failed**. The 2 failures are real defects, not broken fixtures.
 
 ## Absolute paths in this spec
 
-- Repo: `/home/shuff57/Documents/GitHub/reshape-cad`
-- Kernel: `/home/shuff57/Documents/GitHub/reshape-cad/packages/brep-rs`
-- Fixtures: `/home/shuff57/Documents/GitHub/reshape-cad/scripts/brep-parity-fixtures.mjs`
-- Gate: `/home/shuff57/Documents/GitHub/reshape-cad/scripts/brep-parity-gate.mjs`
-- Campaign ledger: `/home/shuff57/Documents/GitHub/reshape-cad/docs/kernel-campaign.md`
+- Repo: `~/Documents/GitHub/reshape-cad`
+- Kernel: `~/Documents/GitHub/reshape-cad/packages/brep-rs`
+- Fixtures: `~/Documents/GitHub/reshape-cad/scripts/brep-parity-fixtures.mjs`
+- Gate: `~/Documents/GitHub/reshape-cad/scripts/brep-parity-gate.mjs`
+- Campaign ledger: `~/Documents/GitHub/reshape-cad/docs/kernel-campaign.md`
 - Throwaway probe (recreate if absent): `/tmp/opencode/probe.mjs`
 
 **If any path above does not exist, STOP and say so. Do not invent a path, a filename, or a repo name.**
@@ -27,7 +27,7 @@ An independent OCCT referee (`replicad-opencascadejs`, a devDependency for that 
 The wasm is gitignored and absent on a fresh checkout. **Rebuild before running any gate**, or you measure the old binary:
 
 ```bash
-cd /home/shuff57/Documents/GitHub/reshape-cad/packages/brep-rs && wasm-pack build --release --target web --out-dir pkg
+cd ~/Documents/GitHub/reshape-cad/packages/brep-rs && wasm-pack build --release --target web --out-dir pkg
 ```
 
 Then `node scripts/brep-parity-gate.mjs`. A full run is ~90 seconds. For fast iteration, `/tmp/opencode/probe.mjs` loads the same wasm and measures one doc directly — use it rather than paying 90s per experiment.

@@ -15,7 +15,7 @@ Finish Phase 1 of the scripting-layer plan: produce `docs/spikes/solidcraft-refe
 1. Rebuild the rig (nothing from the old session's scratchpad exists on this box):
    - Toolchain on this box as of 2026-10-19: `bun`, `cargo` and `wasm-pack` are NOT on PATH (`~/.cargo/bin` exists, check it; install bun and wasm-pack if absent). `node` is /usr/bin/node. `archive/brep-rs/pkg` does not exist yet. `RIG.md` and the harness scripts call `bun` and `systemd-run`.
    - `~/solidcraft` already exists and contains commit `fe3717f`; use `git archive fe3717f` from it rather than cloning, and do not disturb its checkout.
-   - Build the wrapper per `../REPORT.md`. Its `Cargo.toml` hardcodes `/home/shuff57/solidcraft`, so patch a copy, not the repo file.
+   - Build the wrapper per `../REPORT.md`. Its `Cargo.toml` hardcodes `~/solidcraft`, so patch a copy, not the repo file.
    - In `archive/brep-rs`: `wasm-pack build --release --target web --out-dir pkg`, then `bun install` at the repo root.
    - Repoint the paths in `RIG.md` at the new locations. Do not edit the committed `RIG.md` in place without saying so.
 2. Run one independent critic per group over its rows and evidence. The critic must be harsh and must not have seen the builder's reasoning. Record accepted or not accepted, with reasons, in a new file (for example `contract/CRITIC-VERDICTS.json`), so the record travels this time.

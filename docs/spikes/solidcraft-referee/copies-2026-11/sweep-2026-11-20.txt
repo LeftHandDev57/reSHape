@@ -1,4 +1,4 @@
-# sweep-all.sh with ALLOW_COPIES=1 (Node only; the page does not set allowCopies), 2026-11-20 18:27 to 23:29, out in /home/shuff57/.cache/copies-sweep-2026-11-20
+# sweep-all.sh with ALLOW_COPIES=1 (Node only; the page does not set allowCopies), 2026-11-20 18:27 to 23:29, out in ~/.cache/copies-sweep-2026-11-20
 
 == corpora
 holes: {"RIGHT":356,"PIPELINE-DIFF":1}

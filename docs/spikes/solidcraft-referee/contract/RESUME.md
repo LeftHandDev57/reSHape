@@ -10,6 +10,6 @@ Does not travel (local only): the workflow journal and script under ~/.claude, t
 the old session's scratchpad (RIG.md paths point at it), node_modules, dist, archive/brep-rs/pkg.
 To rebuild the rig on a new machine: clone bherbruck/solidcraft, check out fe3717f (not the local/loading-screen branch), build the
 wrapper per docs/spikes/solidcraft-referee/REPORT.md, `wasm-pack build --release --target web --out-dir pkg` in archive/brep-rs, then `bun install`.
-Note the wrapper/Cargo.toml hardcodes /home/shuff57/solidcraft: patch a copy, not the repo file.
+Note the wrapper/Cargo.toml hardcodes ~/solidcraft: patch a copy, not the repo file.
 
 Next (per docs/PLAN-scripting-layer.md): finish Phase 1, then stop and review before Phase 2. Do not start Phase 2 unasked.
