@@ -6,6 +6,7 @@ import { checkRules } from '../../layer/dist/rule-check.js';
 import { createUpstreamBridge } from '../src/upstream-bridge.mjs';
 import { soupSolve } from '../pane/src/host-guards.mjs';
 import { sketchCheck, RULE_OK } from '../pane/src/sketch-check.mjs';
+import { translateSketchOnly } from '../pane/src/sketch-only.mjs';
 import { missedContact, sketchReport } from '../pane/src/sketch-report.mjs';
 
 const { probes } = JSON.parse(readFileSync(new URL(
@@ -30,35 +31,38 @@ function fixture(kind, x = 0, y = 5) {
 // Feed those solved points through the real bridge and mapper, distinct from the
 // drawn rows. Only the sketch is accepted here (the probe's open arc cannot pull).
 async function inspect(kind, sample) {
-  const sk = fixture(kind);
-  const mapped = mapSketch(sk);
-  assert.equal(mapped.ok, true);
+  const sk = { ...fixture(kind), kind: 'sketch', plane: 'xy', offset: 0 };
+  const soups = {};
+  const runSC = async () => ({ ok: true });
+  const tr = await translateSketchOnly({ features: [sk] }, { mapSketch, runSC, soups });
+  assert.equal(tr.features[0].status, 'noop');
+  const name = tr.commands[0].params.name;
+  const meta = soups[name];
   const { geoms } = fixture(kind, sample.contactErrMm, 5 + sample.perpMinusR);
-  const points = mapped.names.flatMap(({ geom, points }) => Object.entries(points).map(([end, id]) => {
+  const points = meta.names.flatMap(({ geom, points }) => Object.entries(points).map(([end, id]) => {
     const g = geoms[geom - 1];
     return { id, at: g.k === 'point' ? g.p : g[end] };
   }));
   const bridge = createUpstreamBridge({
-    inspect: async () => ({ sketches: [{ name: mapped.sketchName, status: sample.status, dof: sample.dof }] }),
+    inspect: async () => ({ sketches: [{ name, status: sample.status, dof: sample.dof }] }),
     execute: async () => ({ profiles: [], points, curves: [{ id: 'g1', radius: 5 }], failing: sample.failing }),
   });
   const [snap] = (await bridge.inspect()).sketches;
-  const meta = { ...sk, sketchId: sk.id, names: mapped.names };
-  return { snap, meta, row: sketchReport(snap, meta, 'accepted') };
+  return { snap, meta, row: sketchReport(snap, soups[snap.name], 'accepted'), own: soupSolve(sk) };
 }
 
 for (const [kind, key] of [['circle', 'A distance-pinned contact'], ['symmetric', 'B Symmetric-tied contact'], ['arc', 'D distance-pinned contact, ARC']]) {
   test(`${kind}: all eight probe offsets reach Sketch check despite tiny rule residuals`, async () => {
     assert.equal(probes[key].length, 8);
     for (const sample of probes[key]) {
-      const { row } = await inspect(kind, sample);
+      const { row, own } = await inspect(kind, sample);
       assert.equal(row.status, 'solved');
       assert.equal(row.dof, sample.dof);
       assert.deepEqual(row.failing, []);
       assert.ok(sample.solverMaxResidual <= 1e-9 && row.worstRes < 2e-9);
       assert.ok(Math.abs(row.contact.gapMm - sample.contactErrMm) < 1e-15);
-      const check = sketchCheck({ id: row.id, accepted: [row], own: { dof: row.dof } });
-      assert.equal(check.state, 'unconfirmed');
+      const check = sketchCheck({ id: row.id, accepted: [row], own });
+      assert.equal(check.state, own.dof === row.dof ? 'free' : 'unconfirmed');
       assert.match(check.text, /start of line 2/);
       assert.ok(check.text.includes(`${Number(sample.contactErrMm.toPrecision(3))} mm`));
       assert.match(check.text, kind === 'arc' ? /arc 1/ : /circle 1/);
@@ -76,7 +80,7 @@ test('the local independent solver reproduces the blind spot from the distance a
     const own = soupSolve(sk);
     assert.equal(own.converged, true);
     assert.ok(checkRules(own.solved, sk.rules, sk.geoms).every((r) => r.residual < 1e-9));
-    assert.ok(missedContact(own.solved, sk.rules).gapMm > RULE_OK);
+    assert.ok(missedContact(own.solved, sk.rules, sk.geoms).gapMm > RULE_OK);
   }
 });
 
@@ -101,9 +105,29 @@ test('the check reads every accepted copy and never changes the reported degrees
   const good = sketchReport(exact, meta, 'accepted');
   const run = { id: 'sk1', own: { dof: snap.dof } };
   assert.equal(sketchCheck({ ...run, accepted: [good] }).state, 'free');
-  assert.equal(sketchCheck({ ...run, accepted: [good, bad] }).result, 'check contact');
+  const check = sketchCheck({ ...run, accepted: [good, bad] });
+  assert.equal(check.state, 'free');
+  assert.match(check.text, /0.000126 mm.*in 2 ways/);
+  const zero = sketchCheck({ ...run, own: { dof: 0 }, accepted: [{ ...bad, dof: 0 }] });
+  assert.equal(zero.state, 'unconfirmed');
+  assert.match(zero.text, /0.000126 mm.*zero free movements/);
   assert.deepEqual([good.dof, bad.dof], [2, 2]);
   assert.equal(good.ownDof, bad.ownDof);
+});
+
+test('a tiny intentional mirror offset permits a much larger tangent slip with every rule satisfied', () => {
+  const d = 5e-10;
+  const x = Math.sqrt(4 * d * (5 - d));
+  const sk = fixture('symmetric', x);
+  sk.geoms[2].p = [x, 2 * d - 5];
+  sk.geoms[3] = { k: 'line', id: 4, a: [-9, d], b: [9, d], construction: true };
+  assert.equal(mapSketch(sk).ok, true);
+  assert.ok(checkRules(sk.geoms, sk.rules, sk.geoms).every((r) => r.residual < 1e-14));
+  assert.equal(missedContact(sk.geoms, sk.rules), null);
+  const solved = structuredClone(sk.geoms);
+  solved[3].a[1] = solved[3].b[1] = 0;
+  assert.equal(missedContact(solved, sk.rules, sk.geoms), null, 'solver rounding must not create a contact tie');
+  assert.ok(missedContact(sk.geoms, sk.rules, solved).gapMm > RULE_OK, 'solver drift must not remove a fixed tie');
 });
 
 test('absolute mm threshold, a reversed distance and tangent, and a rotated line pinned at its second end', () => {

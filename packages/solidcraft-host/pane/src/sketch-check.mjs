@@ -78,19 +78,22 @@ export function sketchCheck({ id, feature, users = [], refused = null, accepted 
       : row('repeat', 'refused', 'rule repeated', `${w ? cap(w) : 'One of its rules'} is already fixed by the rules before it; remove it.`);
   }
   if (accepted.length) {
+    const ownDof = own && !own.unsupported && Number.isInteger(own.dof) ? own.dof : null;
+    const agree = ownDof !== null && accepted.every((a) => a.status === 'solved' && a.dof === ownDof && !(a.worstRes > RULE_OK));
+    const freedom = `It can still slide, turn or change size in ${ways(ownDof)}.`;
     const miss = accepted.find((a) => a.contact)?.contact;
     if (miss) {
       const end = miss.end === 'a' ? 'start' : 'end';
       const tie = miss.pin === 'distance' ? 'distance to the centre' : 'symmetry rule';
-      return row('unconfirmed', 'note', 'check contact',
-        `The ${end} of line ${miss.line} is about ${Number(miss.gapMm.toPrecision(3))} mm from where it should touch ${miss.kind} ${miss.curve}. The ${tie} can look right even when the end has slipped along the line.`);
+      const warning = `The ${end} of line ${miss.line} is about ${Number(miss.gapMm.toPrecision(3))} mm from where it should touch ${miss.kind} ${miss.curve}. The ${tie} can look right even when the end has slipped along the line.`;
+      if (agree && ownDof > 0) return row('free', 'note', 'not fully defined', `${warning} ${freedom}`);
+      const count = agree ? 'Both solvers count zero free movements.' : 'The checks could not confirm how much it can move.';
+      return row('unconfirmed', 'note', 'check contact', `${warning} ${count}`);
     }
-    const ownDof = own && !own.unsupported && Number.isInteger(own.dof) ? own.dof : null;
-    const agree = ownDof !== null && accepted.every((a) => a.status === 'solved' && a.dof === ownDof && !(a.worstRes > RULE_OK));
     if (!agree) return row('unconfirmed', 'note', 'not confirmed', 'It was built, but this check could not confirm whether it is fully defined.');
     return ownDof === 0
       ? row('defined', 'built', 'fully defined', 'Its rules fix every size and position.')
-      : row('free', 'note', 'not fully defined', `It can still slide, turn or change size in ${ways(ownDof)}. It was built as you drew it; add rules or dimensions to pin it down.`);
+      : row('free', 'note', 'not fully defined', `${freedom} It was built as you drew it; add rules or dimensions to pin it down.`);
   }
   if (!users.length) return row('unused', 'mut', 'not checked', 'No step uses it yet.');
   return row('not-checked', 'mut', 'not checked', 'The step that uses it was not built. See Steps.');

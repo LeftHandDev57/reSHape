@@ -1,5 +1,5 @@
 // The pane's profile picker and sketch report read the same solved points from sketch.inspect.
-import { checkRules, SAME_POINT } from '../../../layer/dist/index.js';
+import { checkRules } from '../../../layer/dist/index.js';
 import { soupSolve } from './host-guards.mjs';
 import { RULE_OK } from './sketch-check.mjs';
 
@@ -18,32 +18,42 @@ export function solvedGeoms(snap, names, geoms) {
   });
 }
 
-// Reflection preserves distance to this centre only if the mirror passes through it.
-function mirrorsRound(rule, round, byId) {
+// Infer contact only for a mirror through the centre. An offset d can give a
+// perfectly valid slip of sqrt(4*d*(R-d)), even for d below the point tolerance.
+// Use the requested positions of fixed points here so solver drift on a lock
+// neither invents nor hides a tie. The slip itself always uses solved points.
+function mirrorsRound(rule, round, byId, fixed) {
   if (rule.cEnd !== undefined) return rule.c === round.id && rule.cEnd === 'c';
-  const [x, y] = round.c;
-  if (rule.c === -2) return Math.abs(y) <= SAME_POINT;
-  if (rule.c === -3) return Math.abs(x) <= SAME_POINT;
+  const [x, y] = fixed.get(`${round.id}.c`) ?? round.c;
+  if (rule.c === -2) return y === 0;
+  if (rule.c === -3) return x === 0;
   const axis = byId.get(rule.c);
   if (axis?.k !== 'line') return false;
-  const dx = axis.b[0] - axis.a[0], dy = axis.b[1] - axis.a[1];
-  return Math.abs(dx * (y - axis.a[1]) - dy * (x - axis.a[0])) / Math.hypot(dx, dy) <= SAME_POINT;
+  const [ax, ay] = fixed.get(`${axis.id}.a`) ?? axis.a;
+  const [bx, by] = fixed.get(`${axis.id}.b`) ?? axis.b;
+  return (ax !== bx || ay !== by) && (bx - ax) * (y - ay) === (by - ay) * (x - ax);
 }
 
 // A tangent by itself says nothing about either end. Look for the two ties in the
 // sketch-contact probe, in either order. Compare the requested dimensions, since
 // even a slightly longer distance intentionally puts the end past the contact.
-export function missedContact(geoms, rules) {
+export function missedContact(geoms, rules, start = geoms) {
   const live = rules.filter((r) => r.active !== false && r.driving !== false);
   const tangents = live.filter((r) => r.k === 'tangent' && r.aEnd === undefined && r.bEnd === undefined);
   if (!tangents.length) return null;
   const byId = new Map(geoms.map((g) => [g.id, g]));
-  const radii = new Map(), onRound = new Set();
+  const drawn = new Map(start.map((g) => [g.id, g]));
+  const radii = new Map(), onRound = new Set(), fixed = new Map();
   const pointKey = (id, end, curve) => `${id}.${end ?? (byId.get(id)?.k === 'circle' ? 'c' : 'a')}@${curve}`;
   for (const r of live) {
     if (r.k === 'radius') radii.set(r.a, r.value);
     if (r.k === 'diameter') radii.set(r.a, r.value / 2);
     if (r.k === 'pointOnObject') onRound.add(pointKey(r.a, r.aEnd, r.b));
+    if (r.k === 'lock') {
+      const g = drawn.get(r.a);
+      const end = r.aEnd ?? (g?.k === 'line' ? 'a' : 'c');
+      fixed.set(`${r.a}.${end}`, g?.[end]);
+    }
   }
   const pins = live.filter((r) => r.k === 'distance' || r.k === 'symmetric');
   let worst = null;
@@ -60,7 +70,7 @@ export function missedContact(geoms, rules) {
         ? [r.aEnd ?? 'a', r.b, r.bEnd] : [r.bEnd ?? 'a', r.a, r.aEnd];
       if (r.k === 'distance') {
         if (other !== round.id || otherEnd !== 'c' || r.value !== radii.get(round.id)) continue;
-      } else if (!onRound.has(pointKey(other, otherEnd, round.id)) || !mirrorsRound(r, round, byId)) continue;
+      } else if (!onRound.has(pointKey(other, otherEnd, round.id)) || !mirrorsRound(r, round, byId, fixed)) continue;
 
       // Distance along the solved line to the perpendicular foot of the centre.
       // A slip of s mm on a tangent changes the end's distance to the centre by
@@ -87,7 +97,7 @@ export function sketchReport(snap, meta, label) {
       worstRes = rs.length ? worst.residual : null;
       rule = rs.length ? `worst residual ${worst.residual.toExponential(2)} (${worst.kind ?? 'none'}${worst.unit ? ' ' + worst.unit : ''}) over ${rs.length} rules` : 'no checkable rules';
       if (label === 'accepted' && rp.status === 'solved') {
-        contact = missedContact(out, meta.rules);
+        contact = missedContact(out, meta.rules, meta.geoms);
         if (contact) rule += `, tangent point missed by ${contact.gapMm.toExponential(2)} mm`;
       }
     } catch (e) { rule = 'checker error: ' + e.message; }
