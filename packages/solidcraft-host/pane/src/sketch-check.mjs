@@ -60,7 +60,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  *   feature   its translated feature ({ status, guard }), or undefined
  *   users     the translated features that pull or cut it ({ status })
  *   refused   refusedRule() of the first user SolidCraft refused on a sketch command, or null
- *   accepted  one entry per built copy of the sketch: { status, dof, worstRes } (SolidCraft's solver status and count; the independent rule check's worst residual, null = nothing to check)
+ *   accepted  one entry per built copy of the sketch: { status, dof, worstRes, contact } (solver status and count, worst rule residual and any missed tangent point)
  *   own       the independent solver's result ({ dof, unsupported })
  * Returns { id, state, cls, result, text }.
  */
@@ -78,6 +78,13 @@ export function sketchCheck({ id, feature, users = [], refused = null, accepted 
       : row('repeat', 'refused', 'rule repeated', `${w ? cap(w) : 'One of its rules'} is already fixed by the rules before it; remove it.`);
   }
   if (accepted.length) {
+    const miss = accepted.find((a) => a.contact)?.contact;
+    if (miss) {
+      const end = miss.end === 'a' ? 'start' : 'end';
+      const tie = miss.pin === 'distance' ? 'distance to the centre' : 'symmetry rule';
+      return row('unconfirmed', 'note', 'check contact',
+        `The ${end} of line ${miss.line} is about ${Number(miss.gapMm.toPrecision(3))} mm from where it should touch ${miss.kind} ${miss.curve}. The ${tie} can look right even when the end has slipped along the line.`);
+    }
     const ownDof = own && !own.unsupported && Number.isInteger(own.dof) ? own.dof : null;
     const agree = ownDof !== null && accepted.every((a) => a.status === 'solved' && a.dof === ownDof && !(a.worstRes > RULE_OK));
     if (!agree) return row('unconfirmed', 'note', 'not confirmed', 'It was built, but this check could not confirm whether it is fully defined.');

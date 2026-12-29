@@ -9,6 +9,7 @@ import { hostPreflight, PREFLIGHT_DEP_GUARD } from './host-guards.mjs';
 export { hostPreflight, soupSolveVerdict, staleConsumers } from './host-guards.mjs';
 // the student-facing sketch check (sketch-check.mjs) and what it reads: the independent soup solver's count of free ways
 export { soupSolve, isSoup } from './host-guards.mjs';
+export { solvedGeoms, sketchReport } from './sketch-report.mjs';
 export { sketchCheck, refusedRule, ruleWords } from './sketch-check.mjs';
 // where a shape without at: went, and a join that joins nothing (placement.mjs)
 export { placedMap, shapeNote, spinNote, placementHint, joinApartNote, pieceCount } from './placement.mjs';
