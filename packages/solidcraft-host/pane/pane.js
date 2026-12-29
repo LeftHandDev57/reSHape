@@ -8,7 +8,7 @@ import { sameBodies, createReplyMemory } from '../src/reply-memory.mjs';
 import { createCrashGuard } from '../src/crash-guard.mjs';
 import { createProgress, yieldToBrowser } from '../src/progress.mjs';
 import { createProber } from '../src/probe-client.mjs';
-import { solveDoc, mt, arc, translateDoc, resolveAfter, FEATURE_KINDS, mapSketch, docProfileIndices, checkRules, hostFromUsage, hostPrepare, preflightScript, soupSolve, isSoup, sketchCheck, refusedRule, placedMap, shapeNote, spinNote, placementHint, joinApartNote, pieceCount } from './bundle/host-lib.js';
+import { solveDoc, mt, arc, translateDoc, resolveAfter, FEATURE_KINDS, mapSketch, docProfileIndices, solvedGeoms, sketchReport, hostFromUsage, hostPrepare, preflightScript, soupSolve, isSoup, sketchCheck, refusedRule, placedMap, shapeNote, spinNote, placementHint, joinApartNote, pieceCount } from './bundle/host-lib.js';
 
 const BASE = new URL('.', import.meta.url);
 const params = new URLSearchParams(location.search);
@@ -93,7 +93,7 @@ root.innerHTML = `
     <li>Demo caps: at most 100 pattern copies in total, 60 features, dimensions up to 1,000,000 mm, 10 s to evaluate the script. Above a cap the run is refused before anything is built.</li>
     <li>Friendly <code>sk.*</code> sketch words exist only in this pane's sandbox runner; the ModelDoc is the interpreter's own rows.</li>
     <li><b>Shell scope.</b> Shelling a part with material standing on the open face (a boss, a rim or a pocket's walls) uses the plane-offset convention (P): every face moves in by the thickness. A connected-erosion convention (L) gives different volumes for the same part (corner stub 2812, edge-flush stub 2832, against P = 2776), so a VERIFIED mark here is against P only, and P is a convention, not a claim about which one a user expects. How exact P is: bodies made of planes only equal the closed form to about 1e-15 relative (0 to 4.8e-16 over the rim, vertex-boss and plain-box probes); bodies with cylinders (holes, counterbores, a boss with a hole) differ by 3e-6 to 7.4e-6 relative in the probes (about 0.01 to 0.02 mm3), which is the facet error of the cylinder, not an exact match. Refused, each in a plain sentence: (1) a wall or rim standing on the open face that is not thicker than twice the shell thickness. The threshold is exact: with a 1 mm shell a 2.002 and a 2.006 mm rim build (equal to 2872 - 48 (w - 2) for the 10 x 10 x 6 rim in the 40 x 30 x 10 plate), 2.0, 1.95 and 1.5 mm are refused. (2) A hole whose ligament, to a side face or to another hole, is under 2t: with a 1 mm shell a 40 x 30 x 10 plate with an r2 hole builds at 2.0, 2.1 and 3.0 mm from the side face and is refused at 1.0, 1.5 and 1.9; two such holes build with 2.1 mm between their edges and are refused at 1.0 and 1.9. Measured for vertical through holes in a plate with the top opened only; exactly 2.0 between two holes was not measured. (3) A pocket wall thinner than 2t whose pocket floor is the open face: measured on a 40 x 30 x 10 plate with an all-round pocket, 2.05 mm walls build and 2.0 down to 1.4 mm are refused with the wall sentence; at 1.2 mm and below the sentence names a failed boolean Cut instead and names the operation that failed and not the wall (measured for four equal walls only; the sentence is not a diagnosis of the cause). (4) What stands on the open face would be left floating, sits on the open face of a body with round faces, or is not taller than the shell is thick. Cases the rules do not see are not covered (for example a boss touching the open face at one corner point only, which builds as a separate hollow piece: 2720).</li>
-    <li><b>Sketch limit.</b> solidcraft's tangent fix holds a tangent whose contact is tied by Coincident, PointOnCurve or a line Midpoint. A line tangent to a circle or an arc whose contact is pinned only by a distance, or only through a Symmetric, is not covered, and it is not refused or flagged. Measured on this build (a line tangent to a locked R5 circle or arc, 8 starts each): the line end that is the contact lands 6.7e-5 to 1.1e-4 mm (circle, distance-pinned), 6.3e-5 to 1.14e-4 mm (arc, distance-pinned) and 7.6e-5 to 1.2e-4 mm (circle, Symmetric-tied) away from the true tangent point, on 8 of 8 starts in each case; the critic measured up to 1.28e-4 mm on an arc, which this arc probe did not reach. Every one is reported 'solved', with no failing or redundant entry and no warning (dof 2 for the circle, 4 for the arc whose ends are free). The sketch residual this pane prints (about 3e-10 to 1e-9 mm) cannot see this error: it is the touch-free tangent form (centre-to-line distance minus radius), which has a double root there. What is refused, and not solved: a distance pin between two circle centres of a tangent pair ('that dimension is already determined', 5 of 5 starts and the exact one), the distance-pinned circle from an exactly tangent start (same sentence), and a Symmetric pin whose partner is fully locked ('neither entity can move to satisfy it'). The exact tangent start is not refused for the arc (solved, 2.2e-5 mm). Treat the contact and the dof of such sketches as unverified. (probe-sketch-limit.mjs; these sketch shapes only, not every route.)</li>
+    <li><b>Sketch contact.</b> A tangent line can slide slightly past the point where its end should touch a circle or arc, even when the solver says it succeeded. Sketch check warns about errors over 0.000001 mm when a distance equal to the radius or a mirrored point on the same round shape pins the end. The warning leaves the sketch as solved.</li>
 
     <li>Geometry is solidcraft's (truck), not brep-rs. This is a referee/demo, not a product.</li></ul></div>
   <div class="card"><details><summary>Translated solidcraft commands</summary><pre id="cmds">(none)</pre></details></div>
@@ -297,20 +297,6 @@ async function evaluate(code) {
 }
 
 // ---- constrained sketches: profile selection and solved geometry (phase 2 runner logic, ported) -----------------
-/** solidcraft's solved sketch -> our geom rows, through the mapper's name table (copy of run-phase2 truckGeoms). */
-function truckGeoms(snap, names, geoms) {
-  const P = new Map(snap.sketch.points.map((p) => [p.id, p.pos]));
-  const C = new Map(snap.sketch.curves.map((c) => [c.id, c]));
-  return geoms.map((g) => {
-    const n = names.find((x) => x.geom === g.id);
-    if (g.k === 'point') return { ...g, p: P.get(n.points.a) };
-    if (g.k === 'line') return { ...g, a: P.get(n.points.a), b: P.get(n.points.b) };
-    const c = P.get(n.points.c);
-    if (g.k === 'circle') { const cu = C.get(n.curve); return { ...g, c, r: cu?.r ?? cu?.radius ?? null }; }
-    const a = P.get(n.points.a), b = P.get(n.points.b);
-    return { ...g, c, a, b, r: Math.hypot(a[0] - c[0], a[1] - c[1]) };
-  });
-}
 let soups = {}; // sketch command name -> { sketchId, geoms, rules, names, notes }
 /**
  * Execute a command list. For every extrude/pocket of a constrained sketch, first run the list up to that sketch's
@@ -344,7 +330,7 @@ async function runSC(cmds, opts) {
     if (!probe.ok) return probe; // same refusal semantics: the failure is the sketch's own
     const snap = (probe.sketches ?? []).find((s) => s.name === nm);
     if (!snap) continue;
-    const idx = docProfileIndices(snap.profile_list, truckGeoms(snap, soups[nm].names, soups[nm].geoms));
+    const idx = docProfileIndices(snap.profile_list, solvedGeoms(snap, soups[nm].names, soups[nm].geoms));
     if (idx.length && idx.length !== snap.profile_list.length) c.params.profiles = idx;
   }
   const fin = await eng.execute(cmds, { fresh: true, budgetS: opts && opts.budgetS, replay: !!(opts && opts.replay) });
@@ -405,22 +391,6 @@ function showResult(r, steps, extra) {
   ];
   $('result-dev').innerHTML = dev.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 }
-const reportRow = (name, snap, label) => {
-  const rp = snap.report ?? snap; // the spike's patched bridge reported under .report; upstream's bridge reports dof/status/failing on the sketch itself
-  const meta = soups[name];
-  const own = meta ? soupSolve({ geoms: meta.geoms, rules: meta.rules }) : null; // the independent count of free ways (no kernel)
-  let rule = '-'; let worstRes = null;
-  if (meta && snap.sketch?.points) {
-    try {
-      const out = truckGeoms(snap, meta.names, meta.geoms);
-      const rs = checkRules(out, meta.rules, meta.geoms).filter((x) => x.residual !== null);
-      const worst = rs.reduce((m, x) => (x.residual > m.residual ? x : m), { residual: 0 });
-      worstRes = rs.length ? worst.residual : null;
-      rule = rs.length ? `worst residual ${worst.residual.toExponential(2)} (${worst.kind ?? 'none'}${worst.unit ? ' ' + worst.unit : ''}) over ${rs.length} rules` : 'no checkable rules';
-    } catch (e) { rule = 'checker error: ' + e.message; }
-  }
-  return { id: meta ? meta.sketchId : name, label, status: rp.status, dof: rp.dof, failing: rp.failing, redundant: rp.redundant, folded: rp.folded, resid: rp.max_residual, worstRes, profiles: snap.profiles ?? snap.profile_list?.length, rule, notes: meta?.notes ?? [], ownDof: own && !own.unsupported ? own.dof : null, ownNote: own?.unsupported ?? null };
-};
 function showSketches(checks, rows) {
   // what a student reads: one line per dimensioned sketch (sketch-check.mjs)
   if (!checks.length) $('sketches').textContent = 'No dimensioned sketch in this script.';
@@ -680,9 +650,9 @@ async function run({ confirmed = false } = {}) {
     const refused = tr.features.filter((f) => f.status === 'refused');
     // solver reports: the accepted sketches (from the final run) and, for a refused feature, the sketch as it stood at the failure
     const rows = [];
-    for (const s of fin.sketches ?? []) if (soups[s.name]) rows.push(reportRow(s.name, s, 'accepted'));
+    for (const s of fin.sketches ?? []) if (soups[s.name]) rows.push(sketchReport(s, soups[s.name], 'accepted'));
     for (const f of refused) {
-      if (f.sketchAtFailure && soups[f.sketchAtFailure.name]) rows.push(reportRow(f.sketchAtFailure.name, f.sketchAtFailure, `at refusal (${f.failed?.command ?? '?'})`));
+      if (f.sketchAtFailure && soups[f.sketchAtFailure.name]) rows.push(sketchReport(f.sketchAtFailure, soups[f.sketchAtFailure.name], `at refusal (${f.failed?.command ?? '?'})`));
     }
     const checks = sketchChecks(doc, tr, rows);
     showSketches(checks, rows);
