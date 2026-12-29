@@ -86,7 +86,7 @@ export function sketchCheck({ id, feature, users = [], refused = null, accepted 
       const end = miss.end === 'a' ? 'start' : 'end';
       const tie = miss.pin === 'distance' ? 'distance to the centre' : 'symmetry rule';
       const warning = `The ${end} of line ${miss.line} is about ${Number(miss.gapMm.toPrecision(3))} mm from where it should touch ${miss.kind} ${miss.curve}. The ${tie} can look right even when the end has slipped along the line.`;
-      if (agree && ownDof > 0) return row('free', 'note', 'not fully defined', `${warning} ${freedom}`);
+      if (agree && ownDof > 0) return row('free', 'note', 'not fully defined', `${warning} ${freedom} Add rules or dimensions to pin it down.`);
       const count = agree ? 'Both solvers count zero free movements.' : 'The checks could not confirm how much it can move.';
       return row('unconfirmed', 'note', 'check contact', `${warning} ${count}`);
     }

@@ -107,10 +107,10 @@ test('the check reads every accepted copy and never changes the reported degrees
   assert.equal(sketchCheck({ ...run, accepted: [good] }).state, 'free');
   const check = sketchCheck({ ...run, accepted: [good, bad] });
   assert.equal(check.state, 'free');
-  assert.match(check.text, /0.000126 mm.*in 2 ways/);
+  assert.match(check.text, /0\.000126 mm.*in 2 ways.*Add rules or dimensions/);
   const zero = sketchCheck({ ...run, own: { dof: 0 }, accepted: [{ ...bad, dof: 0 }] });
   assert.equal(zero.state, 'unconfirmed');
-  assert.match(zero.text, /0.000126 mm.*zero free movements/);
+  assert.match(zero.text, /0\.000126 mm.*zero free movements/);
   assert.deepEqual([good.dof, bad.dof], [2, 2]);
   assert.equal(good.ownDof, bad.ownDof);
 });
@@ -128,6 +128,25 @@ test('a tiny intentional mirror offset permits a much larger tangent slip with e
   solved[3].a[1] = solved[3].b[1] = 0;
   assert.equal(missedContact(solved, sk.rules, sk.geoms), null, 'solver rounding must not create a contact tie');
   assert.ok(missedContact(sk.geoms, sk.rules, solved).gapMm > RULE_OK, 'solver drift must not remove a fixed tie');
+
+  // The mirror can also be dimensioned from a reference point instead of locked.
+  // Its solved coordinates alone cannot distinguish this from a central mirror.
+  const ref = { k: 'point', id: 5, p: [0, -1] };
+  sk.geoms.push(ref);
+  solved.push(ref);
+  sk.rules.splice(2, 2, { k: 'lock', a: 5, aEnd: 'a' }, { k: 'horizontal', a: 4 },
+    { k: 'distanceY', a: 5, aEnd: 'a', b: 4, bEnd: 'a', value: 1 + d });
+  assert.equal(mapSketch(sk).ok, true);
+  assert.equal(missedContact(solved, sk.rules, sk.geoms), null);
+});
+
+test('a centre-on-axis constraint establishes the mirror tie even without locks', () => {
+  const sk = fixture('symmetric', 0.0001);
+  sk.rules = sk.rules.filter((r) => r.k !== 'lock');
+  assert.equal(missedContact(sk.geoms, sk.rules), null);
+  sk.rules.push({ k: 'pointOnObject', a: 1, aEnd: 'c', b: 4 });
+  assert.equal(mapSketch(sk).ok, true);
+  assert.equal(missedContact(sk.geoms, sk.rules).pin, 'symmetric');
 });
 
 test('absolute mm threshold, a reversed distance and tangent, and a rotated line pinned at its second end', () => {

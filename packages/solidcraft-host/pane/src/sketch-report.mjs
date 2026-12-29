@@ -20,17 +20,19 @@ export function solvedGeoms(snap, names, geoms) {
 
 // Infer contact only for a mirror through the centre. An offset d can give a
 // perfectly valid slip of sqrt(4*d*(R-d)), even for d below the point tolerance.
-// Use the requested positions of fixed points here so solver drift on a lock
-// neither invents nor hides a tie. The slip itself always uses solved points.
-function mirrorsRound(rule, round, byId, fixed) {
+// Require a centre-on-axis rule or fixed geometry. A dimensioned offset can
+// round to zero in the solved points. The slip itself always uses solved points.
+function mirrorsRound(rule, round, onObject, fixed) {
   if (rule.cEnd !== undefined) return rule.c === round.id && rule.cEnd === 'c';
-  const [x, y] = fixed.get(`${round.id}.c`) ?? round.c;
+  if (onObject.has(`${round.id}.c@${rule.c}`)) return true;
+  const centre = fixed.get(`${round.id}.c`);
+  if (!centre) return false;
+  const [x, y] = centre;
   if (rule.c === -2) return y === 0;
   if (rule.c === -3) return x === 0;
-  const axis = byId.get(rule.c);
-  if (axis?.k !== 'line') return false;
-  const [ax, ay] = fixed.get(`${axis.id}.a`) ?? axis.a;
-  const [bx, by] = fixed.get(`${axis.id}.b`) ?? axis.b;
+  const a = fixed.get(`${rule.c}.a`), b = fixed.get(`${rule.c}.b`);
+  if (!a || !b) return false;
+  const [ax, ay] = a, [bx, by] = b;
   return (ax !== bx || ay !== by) && (bx - ax) * (y - ay) === (by - ay) * (x - ax);
 }
 
@@ -43,12 +45,12 @@ export function missedContact(geoms, rules, start = geoms) {
   if (!tangents.length) return null;
   const byId = new Map(geoms.map((g) => [g.id, g]));
   const drawn = new Map(start.map((g) => [g.id, g]));
-  const radii = new Map(), onRound = new Set(), fixed = new Map();
+  const radii = new Map(), onObject = new Set(), fixed = new Map();
   const pointKey = (id, end, curve) => `${id}.${end ?? (byId.get(id)?.k === 'circle' ? 'c' : 'a')}@${curve}`;
   for (const r of live) {
     if (r.k === 'radius') radii.set(r.a, r.value);
     if (r.k === 'diameter') radii.set(r.a, r.value / 2);
-    if (r.k === 'pointOnObject') onRound.add(pointKey(r.a, r.aEnd, r.b));
+    if (r.k === 'pointOnObject') onObject.add(pointKey(r.a, r.aEnd, r.b));
     if (r.k === 'lock') {
       const g = drawn.get(r.a);
       const end = r.aEnd ?? (g?.k === 'line' ? 'a' : 'c');
@@ -70,7 +72,7 @@ export function missedContact(geoms, rules, start = geoms) {
         ? [r.aEnd ?? 'a', r.b, r.bEnd] : [r.bEnd ?? 'a', r.a, r.aEnd];
       if (r.k === 'distance') {
         if (other !== round.id || otherEnd !== 'c' || r.value !== radii.get(round.id)) continue;
-      } else if (!onRound.has(pointKey(other, otherEnd, round.id)) || !mirrorsRound(r, round, byId, fixed)) continue;
+      } else if (!onObject.has(pointKey(other, otherEnd, round.id)) || !mirrorsRound(r, round, onObject, fixed)) continue;
 
       // Distance along the solved line to the perpendicular foot of the centre.
       // A slip of s mm on a tangent changes the end's distance to the centre by
